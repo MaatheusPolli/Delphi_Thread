@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Instala Free Pascal
-        run: sudo apt-get update && sudo apt-get install -y fp-compiler
+        run: sudo apt-get update && sudo apt-get install -y fp-compiler fp-units-fcl
 
       - name: Roda os testes
         run: bash tests/run_tests.sh
