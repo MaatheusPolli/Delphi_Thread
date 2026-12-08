@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -19,14 +19,14 @@ jobs:
     name: Estrutura do projeto
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Units do .pas estão no .dpr
+      - name: Units do .pas estÃ£o no .dpr
         run: |
           status=0
           for pas in un_*.pas; do
             if ! grep -q "$pas" Thread.dpr; then
-              echo "::error file=$pas::unit não referenciada em Thread.dpr"
+              echo "::error file=$pas::unit nÃ£o referenciada em Thread.dpr"
               status=1
             fi
           done
@@ -48,7 +48,7 @@ jobs:
     name: Testes da thread (Free Pascal)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Instala Free Pascal
         run: sudo apt-get update && sudo apt-get install -y fp-compiler fp-units-fcl
@@ -57,14 +57,14 @@ jobs:
         run: bash tests/run_tests.sh
 
   build-delphi:
-    name: Build Delphi (runner próprio)
-    # Só roda se o repositório tiver a variável DELPHI_RUNNER=true e um runner com Delphi instalado
+    name: Build Delphi (runner prÃ³prio)
+    # SÃ³ roda se o repositÃ³rio tiver a variÃ¡vel DELPHI_RUNNER=true e um runner com Delphi instalado
     if: vars.DELPHI_RUNNER == 'true'
     runs-on: [self-hosted, windows, delphi]
     env:
       BDS: ${{ vars.DELPHI_BDS }}  # ex.: C:\Program Files (x86)\Embarcadero\Studio\23.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Compila Thread.dpr (Win32 e Win64)
         shell: pwsh
