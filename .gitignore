@@ -12,5 +12,10 @@ __recovery/
 *.exe
 *.dll
 *.dproj.local
+*.identcache
 *.stat
 *.~*
+docs/post-linkedin.md
+
+# Documentação interna: não versionar
+docs/
