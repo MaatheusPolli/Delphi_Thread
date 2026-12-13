@@ -3,75 +3,111 @@
 interface
 
 uses
-  Winapi.Windows, System.Classes, Vcl.ComCtrls, System.SyncObjs;
+  System.Classes;
 
 type
-  { Thread que avança uma TProgressBar de 1 a 100 sem travar a tela }
+  TProgressoTarefaEvent = procedure(Sender: TObject; Posicao: Integer) of object;
+  TErroTarefaEvent = procedure(Sender: TObject; const Mensagem: string) of object;
+
+  { Trabalho sem dependência de VCL. Os eventos são sempre chamados na thread principal. }
   TTarefaParalela = class(TThread)
   private
-    FProgressBar: TProgressBar;
-    FControle: TCriticalSection;
+    FMensagemErro: string;
+    FFalharNaPosicao: Integer;
+    FOnProgresso: TProgressoTarefaEvent;
+    FOnErro: TErroTarefaEvent;
+{$IFDEF FPC}
     FPosicao: Integer;
-    procedure AtualizaBarra;
+    procedure NotificaProgresso;
+{$ENDIF}
+    procedure EnfileiraProgresso(APosicao: Integer);
+    procedure NotificaErro;
   protected
     { Código executado pela thread. Verifique Terminated para encerrar cedo. }
     procedure Execute; override;
   public
-    { Cria a thread suspensa. Chame Start para iniciá-la. }
-    constructor Create(Barra: TProgressBar);
-    destructor Destroy; override;
+    constructor Create;
+    procedure ConfiguraFalhaParaTeste(APosicao: Integer);
+    property OnProgresso: TProgressoTarefaEvent read FOnProgresso write FOnProgresso;
+    property OnErro: TErroTarefaEvent read FOnErro write FOnErro;
   end;
 
 implementation
 
 { TTarefaParalela }
 
-constructor TTarefaParalela.Create(Barra: TProgressBar);
+uses
+  SysUtils;
+
+constructor TTarefaParalela.Create;
 begin
   inherited Create(True);
-  FProgressBar := Barra;
-  FControle := TCriticalSection.Create;
-
-  { Libera a instância sozinha ao terminar, sem precisar de Free }
-  FreeOnTerminate := True;
+  FreeOnTerminate := False;
   Priority := tpNormal;
 end;
 
-destructor TTarefaParalela.Destroy;
+procedure TTarefaParalela.ConfiguraFalhaParaTeste(APosicao: Integer);
 begin
-  FControle.Free;
-  inherited;
+  FFalharNaPosicao := APosicao;
 end;
 
-procedure TTarefaParalela.AtualizaBarra;
+procedure TTarefaParalela.EnfileiraProgresso(APosicao: Integer);
 begin
-  { Roda na thread principal (via Synchronize), onde é seguro usar componentes VCL }
-  FControle.Acquire;
-  try
-    FProgressBar.Position := FPosicao;
-  finally
-    FControle.Release;
-  end;
+{$IFDEF FPC}
+  { O adaptador de testes FPC não suporta o overload anônimo de Queue. }
+  FPosicao := APosicao;
+  TThread.Queue(Self, NotificaProgresso);
+{$ELSE}
+  { APosicao pertence a esta chamada, evitando que callbacks atrasados leiam
+    um valor já alterado pela próxima iteração. }
+  TThread.Queue(Self,
+    procedure
+    begin
+      if Assigned(FOnProgresso) then
+        FOnProgresso(Self, APosicao);
+    end);
+{$ENDIF}
+end;
+
+{$IFDEF FPC}
+procedure TTarefaParalela.NotificaProgresso;
+begin
+  if Assigned(FOnProgresso) then
+    FOnProgresso(Self, FPosicao);
+end;
+{$ENDIF}
+
+procedure TTarefaParalela.NotificaErro;
+begin
+  if Assigned(FOnErro) then
+    FOnErro(Self, FMensagemErro);
 end;
 
 procedure TTarefaParalela.Execute;
 var
   i: Integer;
 begin
-  for i := 1 to 100 do
-  begin
-    if Terminated then
-      Exit;
+  try
+    for i := 1 to 100 do
+    begin
+      if Terminated then
+        Exit;
 
-    FControle.Acquire;
-    try
-      FPosicao := i;
-    finally
-      FControle.Release;
+      if (FFalharNaPosicao > 0) and (i = FFalharNaPosicao) then
+        raise Exception.CreateFmt('Falha simulada na posição %d.', [i]);
+
+      { Queue faz a entrega na thread principal sem tocar na VCL aqui. }
+      EnfileiraProgresso(i);
+      Sleep(25);
     end;
-
-    Synchronize(AtualizaBarra);
-    Sleep(25);
+  except
+    on E: Exception do
+    begin
+      FMensagemErro := E.Message;
+      { A exceção precisa ser entregue antes do término, para não se perder caso
+        a instância seja liberada pelo formulário no OnTerminate. }
+      Synchronize(NotificaErro);
+    end;
   end;
 end;
 
