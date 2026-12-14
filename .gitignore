@@ -19,3 +19,6 @@ docs/post-linkedin.md
 
 # Documentação interna: não versionar
 docs/
+
+# Saída local da suíte FPC
+/bin-test/

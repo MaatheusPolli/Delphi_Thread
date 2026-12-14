@@ -3,6 +3,7 @@ program test_tarefa;
 {$mode delphi}{$H+}
 
 uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   SysUtils, Classes, Vcl.ComCtrls, un_tarefaParalela;
 
 type
