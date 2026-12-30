@@ -17,7 +17,7 @@ type
     FOnProgresso: TProgressoTarefaEvent;
     FOnErro: TErroTarefaEvent;
 {$IFDEF FPC}
-    FPosicao: Integer;
+    FPosicaoEntregue: Integer; { usado só pela thread principal }
     procedure NotificaProgresso;
 {$ENDIF}
     procedure EnfileiraProgresso(APosicao: Integer);
@@ -55,7 +55,6 @@ procedure TTarefaParalela.EnfileiraProgresso(APosicao: Integer);
 begin
 {$IFDEF FPC}
   { O adaptador de testes FPC não suporta o overload anônimo de Queue. }
-  FPosicao := APosicao;
   TThread.Queue(Self, NotificaProgresso);
 {$ELSE}
   { APosicao pertence a esta chamada, evitando que callbacks atrasados leiam
@@ -72,8 +71,11 @@ end;
 {$IFDEF FPC}
 procedure TTarefaParalela.NotificaProgresso;
 begin
+  { A fila é FIFO e cada posição, de 1 em diante, é enfileirada uma única vez:
+    contar as entregas evita ler um valor que a thread já alterou. }
+  Inc(FPosicaoEntregue);
   if Assigned(FOnProgresso) then
-    FOnProgresso(Self, FPosicao);
+    FOnProgresso(Self, FPosicaoEntregue);
 end;
 {$ENDIF}
 

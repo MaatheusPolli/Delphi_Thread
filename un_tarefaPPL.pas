@@ -14,7 +14,7 @@ type
   TTarefaPPL = class
   private
     FTask: ITask;
-    FCancelada: Integer;
+    FCancelada: Int64; { TInterlocked.Read do Delphi só aceita Int64 }
     FMensagemErro: string;
     FOnProgresso: TProgressoPPLEvent;
     FOnErro: TErroPPLEvent;

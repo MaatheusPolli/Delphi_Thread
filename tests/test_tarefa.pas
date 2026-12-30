@@ -150,6 +150,25 @@ begin
   Task.Free;
   Barra.Free;
 
+  { Teste 5: a thread principal ocupada não altera o valor de cada atualização }
+  ZeraRegistros;
+  Barra := TProgressBar.Create;
+  Ouvinte.Barra := Barra;
+  Ouvinte.Terminou := False;
+  Task := TTarefaParalela.Create;
+  Task.OnTerminate := Ouvinte.AoTerminar;
+  Task.OnProgresso := Ouvinte.AoProgresso;
+  Task.Start;
+  Sleep(300); { acumula callbacks na fila antes de entregá-los }
+  Verifica(EsperaTermino(Ouvinte, 10000), 'tarefa com entrega atrasada termina');
+  Ordenado := Length(AtualizacoesPosition) = 100;
+  for i := 0 to High(AtualizacoesPosition) do
+    if AtualizacoesPosition[i] <> i + 1 then
+      Ordenado := False;
+  Verifica(Ordenado, 'entrega atrasada mantém os valores de 1 a 100');
+  Task.Free;
+  Barra.Free;
+
   Ouvinte.Free;
   WriteLn;
   WriteLn(Format('Resultado: %d aprovados, %d falhas', [Aprovados, Falhas]));

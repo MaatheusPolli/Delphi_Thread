@@ -56,6 +56,9 @@ begin
   FTarefaThread.OnProgresso := ProgressoThread;
   FTarefaThread.OnErro := ErroTarefa;
   FTarefaThread.OnTerminate := TarefaTerminou;
+  { A própria thread se libera depois do OnTerminate. Chamar Free dentro desse
+    evento faria a thread principal esperar uma thread que está esperando por ela. }
+  FTarefaThread.FreeOnTerminate := True;
   Lbl.Caption := 'Barra TThread - inicializada!';
   Barra.Position := 0;
   Inc(FTarefasAtivas);
@@ -95,10 +98,6 @@ procedure Tfrm_principal.TarefaTerminou(Sender: TObject);
 begin
   Dec(FTarefasAtivas);
   FTarefaThread := nil;
-  { Descarta callbacks de progresso que ainda não foram entregues antes de
-    liberar a instância que os originou. }
-  TThread.RemoveQueuedEvents(TThread(Sender));
-  TTarefaParalela(Sender).Free;
   AtualizaBotoes;
 end;
 

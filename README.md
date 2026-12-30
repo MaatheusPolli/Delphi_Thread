@@ -48,6 +48,7 @@ principal. Exceções são capturadas e apresentadas com segurança.
 
 - Componentes VCL são atualizados só pela thread principal: o trabalho enfileira um callback com `TThread.Queue` e o formulário aplica o valor à barra.
 - A thread é criada suspensa (`Create(True)`) e iniciada com `Start`, sem o antigo `Suspend`/`Resume` que competia com a execução.
+- A `TTarefaParalela` criada pelo formulário usa `FreeOnTerminate`: ela se libera depois do `OnTerminate`, sem `Free` dentro do próprio evento.
 - `OnTerminate`/`OnFim` avisam o formulário quando as tarefas terminam; os botões ficam desabilitados enquanto houver tarefas rodando.
 
 ## Como rodar
@@ -70,7 +71,7 @@ No Windows, sem Bash, execute o equivalente em PowerShell:
 .\tests\run_tests.ps1
 ```
 
-Os testes cobrem: a thread criada suspensa não roda antes de iniciar, a barra chega a 100 em ordem, todas as atualizações da barra acontecem na thread principal, e `Terminate` interrompe a tarefa.
+Os testes cobrem: a thread criada suspensa não roda antes de iniciar, a barra chega a 100 em ordem (inclusive quando a thread principal demora a processar a fila), todas as atualizações da barra acontecem na thread principal, e `Terminate` interrompe a tarefa.
 
 O formulário (`un_principal.pas`) depende da VCL e só é validado compilando no Delphi.
 
@@ -95,6 +96,7 @@ Contato para licença comercial: ma.polli@hotmail.com
 
 ## Validação atual
 
-- Os testes da `TTarefaParalela` passaram localmente com **11 aprovados e 0 falhas** em 18/11/2026.
+- Os testes da `TTarefaParalela` passaram localmente com **13 aprovados e 0 falhas** em 30/12/2026.
+- O formulário e `un_tarefaPPL.pas` não são cobertos pelos testes FPC nem foram compilados nesta máquina.
 - A instalação local do `dcc32` não aceita compilação pela linha de comando; o formulário VCL e a variante PPL devem ser validados pela IDE Delphi ou pelo runner Delphi da CI.
 - O GIF da interface continua pendente. Ele deve ser uma gravação real feita pela IDE, não uma imagem simulada.
